@@ -334,7 +334,7 @@ format: what treg is, setup for each kind of agent, the search-read-call loop an
 links to [`/skill.md`](https://treg.to/skill.md), the operating guide, for everything else.
 - **The dashboard** at [treg.to](https://treg.to) — full CRUD, a guided
 tutorial (Help → Tutorial), and copyable setup instructions for your agents.
-- **The API** — everything the CLI does is plain HTTP; interactive OpenAPI docs live at `/docs`.
+- **The API** — everything the CLI does is plain HTTP; the reference lives at `/docs/reference` and an interactive console at `/docs/api`.
 The proxy endpoint is `/call/{...}`; all endpoints take the `X-Treg-Token` header.
 
 ---

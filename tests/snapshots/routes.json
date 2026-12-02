@@ -303,7 +303,25 @@
       "HEAD"
     ],
     "name": "docs_page",
+    "path": "/docs/reference"
+  },
+  {
+    "kind": "APIRoute",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "name": "docs_home_page",
     "path": "/docs"
+  },
+  {
+    "kind": "APIRoute",
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "name": "docs_home_md",
+    "path": "/docs.md"
   },
   {
     "kind": "APIRoute",

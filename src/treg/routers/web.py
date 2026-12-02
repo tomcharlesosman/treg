@@ -262,8 +262,8 @@ def _page(title: str, description: str, path: str, body: str, ld: list[dict],
   <a class="brand" href="/">{_GLYPH} treg</a>
   <div class="links">
     {navlink("/catalog", "Catalog")}
-    {navlink("/tutorial", "Tutorial")}
-    {navlink("/docs", "API")}
+    {navlink("/docs", "Docs")}
+    {navlink("/docs/reference", "API")}
     <a class="hidem" href="{_GH}" target="_blank" rel="noopener">GitHub ↗</a>
     <a class="candy" href="/app?ref={ref}">Start free</a>
   </div>
@@ -279,7 +279,7 @@ def _page(title: str, description: str, path: str, body: str, ld: list[dict],
       <div class="foot-col"><div class="lab">Explore</div>
         <a href="/catalog">Catalog</a>{hub_links}</div>
       <div class="foot-col"><div class="lab">Build</div>
-        <a href="/tutorial">Docs</a><a href="/docs">API</a><a href="/llms.txt">llms.txt</a
+        <a href="/docs">Docs</a><a href="/docs/reference">API</a><a href="/llms.txt">llms.txt</a
         ><a href="{_GH}" target="_blank" rel="noopener">GitHub ↗</a></div>
       <div class="foot-col"><div class="lab">Company</div>
         <a href="/resources">Resources</a><a href="/support">Support</a
@@ -3230,8 +3230,9 @@ treg's key and metered against your prepaid balance at the provider's own rate.<
 <h2>Finding an endpoint</h2>
 <p>Search by what you want to <i>do</i>, not by vendor: <code>GET /catalog/search?q=backlinks</code>.
 When several providers can do the same job, <code>/catalog/platforms/{slug}</code> lists them side by
-side with measured success rate, speed and price. <b>Choosing is yours</b> — treg compares, but it
-does not route between providers automatically and does not fail over.</p>
+side with measured success rate, speed and price. A provider's own endpoint id calls that provider
+and no other; how routed <code>treg.&lt;job&gt;</code> tools choose for you is on the
+<a href="/docs#which">docs home</a>.</p>
 <p>The whole catalog is also browsable as pages: <a href="/catalog">/catalog</a>.</p>
 
 <h2>Other ways in</h2>
@@ -3248,7 +3249,7 @@ The catalog routes need no token.</p>
 """
 
 
-@app.get("/docs", include_in_schema=False)
+@app.get("/docs/reference", include_in_schema=False)
 async def docs_page():
     """The API reference, rendered server-side from the OpenAPI schema.
 
@@ -3290,7 +3291,7 @@ async def docs_page():
     n_endpoints, _ = catalog_store.headline_counts(catalog_store.load())
     body = f"""<main class="wrap">
 <div class="phead">
-  <div class="crumbs"><a href="/">treg</a> / api</div>
+  <div class="crumbs"><a href="/">treg</a> / <a href="/docs">docs</a> / reference</div>
   <h1>API reference</h1>
   <p class="lede">One base URL, one token. Call any of {len(ops)} documented operations, or proxy a
   real request to any of {n_endpoints} catalogued provider endpoints through <code>/call/</code>.</p>
@@ -3309,12 +3310,72 @@ async def docs_page():
     ld = [{"@context": "https://schema.org", "@type": "TechArticle",
            "headline": "treg API reference",
            "description": f"How to call {n_endpoints} provider API endpoints through one treg.to token.",
-           "url": f"{base}/docs"}]
+           "url": f"{base}/docs/reference"}]
     return _page("API reference — call any tool through one endpoint | treg",
                  f"The treg.to HTTP API: proxy a real request to any of {n_endpoints} catalogued provider "
                  "endpoints through /call/, with the credential injected server-side. Plus the "
                  "catalog, org, billing and tool-management routes.",
-                 "/docs", body, ld, nav_current="/docs")
+                 "/docs/reference", body, ld, nav_current="/docs/reference")
+
+
+
+def _docs_home_context():
+    from .. import docs_home
+    base = get_settings().public_url.rstrip("/")
+    hosted, routed = _hosted(), routed_discovery_on()
+    cat = catalog_store.load()
+    ids = {e["id"]: e for e in cat.endpoints}
+    compared = cat.compared()
+    jobs = []
+    for job, tool_id in docs_home.JOBS:
+        row = ids.get(tool_id)
+        if row is None or row.get("kind") != "routed":
+            continue
+        cap, plat = row["capability"], row["platform"]
+        members = compared.get((plat, cap))
+        providers = len(set(members or ()) - {"treg"})
+        key = cap[len(plat) + 1:] if cap.startswith(plat + ".") else cap
+        href = f"{base}/catalog/{plat}/{key}" if members else None
+        jobs.append(docs_home.Job(job, tool_id, href, providers))
+    agents: tuple = ()
+    if hosted:
+        from ..agent_pages import AGENTS
+        agents = tuple((slug, a["name"]) for slug, a in AGENTS.items())
+    n_endpoints, n_platforms = catalog_store.headline_counts(cat)
+    return docs_home.Context(base=base, hosted=hosted, routed=routed, agents=agents,
+                             jobs=tuple(jobs), endpoints=n_endpoints, platforms=n_platforms)
+
+
+@app.get("/docs", include_in_schema=False)
+async def docs_home_page():
+    from .. import docs_home
+    ctx = _docs_home_context()
+    body = docs_home.render_html(ctx) + f"<script>{docs_home.JS}</script>"
+    ld = [{"@context": "https://schema.org", "@type": "TechArticle", "headline": "treg docs",
+           "description": "Set up treg in your agent, make a first call, and learn how calls, "
+                          "routing, pricing and your own keys work.",
+           "url": f"{ctx.base}/docs"},
+          {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+              {"@type": "Question", "name": sec.heading, "acceptedAnswer": {
+                  "@type": "Answer", "text": " ".join(
+                      b[1] if b[0] == "p" else " ".join(b[1]) if b[0] == "ul" else ""
+                      for b in sec.blocks).strip()}}
+              for sec in docs_home.sections(ctx) if sec.id in ("call", "fail", "price", "keys")]}]
+    return _page("treg docs — set up your agent and make your first call",
+                 "Give your agent ready-to-call APIs through one token. Set treg up from one prompt "
+                 "in Claude Code, Codex or Cursor, then learn how calls, routing, pricing and your "
+                 "own keys work.",
+                 "/docs", body, ld, nav_current="/docs",
+                 head_extra=f'<link rel="alternate" type="text/markdown" href="{_esc_html(ctx.base)}/docs.md"/>'
+                            f"<style>{docs_home.CSS}</style>")
+
+
+@app.get("/docs.md", include_in_schema=False)
+async def docs_home_md():
+    from .. import docs_home
+    return PlainTextResponse(docs_home.render_markdown(_docs_home_context()),
+                             media_type="text/markdown; charset=utf-8",
+                             headers={"Cache-Control": "public, max-age=600"})
 
 
 site_router = APIRouter()
@@ -3552,7 +3613,8 @@ _SITEMAP_PAGES: tuple[tuple[str, str, str], ...] = (
     ("/catalog", "", "0.9"),
     ("/pricing", "", "0.8"),
     ("/tutorial", "tutorial.html", "0.8"),
-    ("/docs", "", "0.7"),
+    ("/docs", "", "0.8"),
+    ("/docs/reference", "", "0.7"),
     ("/resources", "resources.html", "0.8"),
     ("/blog", "", "0.7"),
     ("/blog/work-email-finding-bench", "", "0.6"),

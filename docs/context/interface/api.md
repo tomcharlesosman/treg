@@ -74,7 +74,7 @@ related:
 # The API
 
 The route table, request and response models live in the running server's OpenAPI (`/openapi.json`,
-rendered at `/docs`; FastAPI's console is at `/docs/api`). This fragment keeps only the contracts
+rendered at `/docs/reference`; FastAPI's console is at `/docs/api`). This fragment keeps only the contracts
 and guards the schema cannot show. CLI usage is in `USAGE.md`.
 
 ## Composition
@@ -84,7 +84,7 @@ blocks; `bootstrap.create_app()` assembles them into FastAPI roles, and `api.app
 backward-compatible `all` role. The lifespan runs read-only `verify_db()`, owns the shared
 `httpx.AsyncClient` at `app.state.http`, starts the background workers, and drains audit on
 shutdown. Content-driven companion backfills run only in `python -m treg upgrade`, never in an app
-lifespan. `/docs` is a server-rendered reference built from `app.openapi()`; HEAD widening is
+lifespan. `/docs/reference` is a server-rendered reference built from `app.openapi()`; HEAD widening is
 explained in [seo](seo.md).
 
 ## Auth
