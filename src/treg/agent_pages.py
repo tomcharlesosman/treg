@@ -400,9 +400,11 @@ AGENTS: dict[str, dict] = {
              "rate. Every row on this page shows the lowest price for that job, and ChatGPT tells "
              "you the price before it spends it."),
             ("Does treg.to pick the provider for me?",
-             "No. Where several providers do the same job they are shown side by side with prices "
-             "and measured reliability, and ChatGPT (or you) chooses. treg.to does not route or "
-             "fail over between them automatically."),
+             "Only when you ask it to. Calling a provider's own endpoint asks that provider and no "
+             "other; where several do the same job they are shown side by side with prices and "
+             "measured reliability, and ChatGPT (or you) picks. For common jobs a routed treg.<job> tool, "
+             "such as treg.people.email.find, tries providers in order, your own key first, and "
+             "says which one answered."),
         ],
     },
 }
@@ -468,8 +470,8 @@ USE_CASE_PAGES: dict[str, dict] = {
              "Most agencies use one email finder, get 45-50% coverage, and immediately lose half their list before even emailing.",
              "@itsalexvacca on X", "https://x.com/i/status/1976301889634566420",
              "All nine are callable through one key, so a miss costs one more call to try the next "
-             "one. Tell the agent the order you want; treg.to compares, it does not fail over on "
-             "its own."),
+             "one. Tell the agent the order you want, or call treg.people.email.find, which tries "
+             "them in order and stops at the first address."),
             ("The lead is a LinkedIn URL and nothing else",
              "I tried GetProspect and Apollo.io to extract the email address but most of them were wrong.",
              "r/businessemail", "https://www.reddit.com/r/businessemail/comments/1ttn2fd/how_to_search_an_email_address_on_linkedin_easily/",
@@ -518,7 +520,8 @@ USE_CASE_PAGES: dict[str, dict] = {
             ("Which provider should I use?",
              "It depends on what you have. Name plus domain: start with the cheapest verified "
              "per-success provider. A LinkedIn URL: use one that accepts it directly. treg.to shows "
-             "them side by side but does not choose or fail over for you."),
+             "them side by side; to let it choose, call treg.people.email.find, which tries them "
+             "in order, your own key first."),
             ("Is the data legal to use?",
              "These providers return business contact data under their own terms; you are "
              "responsible for how you use it, including consent and anti-spam law in your "
@@ -662,9 +665,11 @@ AGENTS["claude"] = {
              "a few cents for a verified work email. treg.to adds $0.000 on top of the provider's "
              "rate, and Claude tells you the price before it spends it."),
             ("Does treg.to pick the provider for me?",
-             "No. Where several providers do one job they are shown side by side with prices and "
-             "measured reliability, and Claude picks, or you tell it how. treg.to does not route or "
-             "fail over between providers automatically."),
+             "Only when you ask it to. Calling a provider's own endpoint asks that provider and no "
+             "other; where several do the same job they are shown side by side with prices and "
+             "measured reliability, and Claude (or you) picks. For common jobs a routed treg.<job> tool, "
+             "such as treg.people.email.find, tries providers in order, your own key first, and "
+             "says which one answered."),
         ],
 }
 
@@ -924,9 +929,11 @@ AGENTS["cursor"] = {
              "a few cents for a verified work email. treg.to adds $0.000 on top of the provider's "
              "rate, and Cursor tells you the price before it spends it."),
             ("Does treg.to pick the provider for me?",
-             "No. Where several providers do one job they are shown side by side with prices and "
-             "measured reliability, and Cursor picks, or you tell it how. treg.to does not route or "
-             "fail over between providers automatically."),
+             "Only when you ask it to. Calling a provider's own endpoint asks that provider and no "
+             "other; where several do the same job they are shown side by side with prices and "
+             "measured reliability, and Cursor (or you) picks. For common jobs a routed treg.<job> tool, "
+             "such as treg.people.email.find, tries providers in order, your own key first, and "
+             "says which one answered."),
         ],
 }
 
@@ -1017,8 +1024,9 @@ USE_CASE_PAGES["verify-an-email"] = {
          "The prices and how each provider bills an inconclusive result are in the comparison below."),
         ("Can I run several verifiers over the same list?",
          "Yes, they are all callable through one key, and heavy senders do exactly that because "
-         "verifiers disagree on the ambiguous rows. Your agent chains them; treg.to compares the "
-         "options but does not route or fail over on its own."),
+         "verifiers disagree on the ambiguous rows. Your agent can chain them, or call "
+         "treg.people.email.verify with X-Treg-Route-Decisive, which keeps asking verifiers "
+         "until one answers valid or invalid, each attempt billed as usual."),
     ],
     "related": ("Find professional emails", "Enrich a person from an email or LinkedIn URL",
                 "A company's email format", "Find people by role, company or location"),
@@ -2952,9 +2960,11 @@ AGENTS["grok-bot"] = {
          "the same MCP server that Claude, ChatGPT, Cursor and the rest connect to, answering the "
          "same token and the same catalog."),
         ("Does treg.to pick the provider for me?",
-         "No. Where several providers do the same job they are shown side by side with prices and "
-         "measured reliability, and Grok (or you) chooses. treg.to does not route or fail over "
-         "between them automatically."),
+         "Only when you ask it to. Calling a provider's own endpoint asks that provider and no "
+         "other; where several do the same job they are shown side by side with prices and "
+         "measured reliability, and Grok (or you) picks. For common jobs a routed treg.<job> "
+         "tool, such as treg.people.email.find, tries providers in order, your own key first, "
+         "and says which one answered."),
     ],
 }
 
@@ -4314,8 +4324,8 @@ USE_CASE_PAGES["get-a-linkedin-profile"] = {
         "thin, and the fields most often missing are exactly the ones people want: the dated "
         "experience list. The cheap experiment is the honest answer: run the same twenty URLs "
         "through three rows for a few cents and count who filled the columns you need. "
-        "treg.to shows the rows side by side and the agent picks; it does not route between "
-        "them and it does not fail over.",
+        "treg.to shows the rows side by side and the agent picks, or the routed "
+        "treg.linkedin.user.profile tries them in order and says which one answered.",
     ],
     "faq": [
         ("Is there an official LinkedIn API for other people's profiles?",
